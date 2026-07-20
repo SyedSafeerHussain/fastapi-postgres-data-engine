@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #1e1e1e; color: #fff; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background-color: #2d2d30; padding: 30px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+        h2 { border-bottom: 2px solid #007acc; padding-bottom: 10px; margin-top: 30px; }
+        .form-group { margin-bottom: 15px; }
+        input { width: 100%; padding: 10px; margin-top: 5px; background: #3c3c3c; border: 1px solid #555; color: white; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; margin-top: 10px; background-color: #007acc; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; font-weight: bold; transition: background 0.3s; }
+        button:hover { background-color: #005999; }
+        .output-console { background-color: #000; color: #0f0; padding: 15px; margin-top: 15px; border-radius: 5px; font-family: monospace; min-height: 80px; white-space: pre-wrap; overflow-x: auto; border: 1px solid #444; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Student Portal Dashboard</h1>
+    
+    <!-- SECTION 1: ADD STUDENT -->
+    <h2>1. Add New Student</h2>
+    <div class="form-group">
+        <input type="text" id="add-name" placeholder="Name (e.g., Safeer)">
+        <input type="number" id="add-roll" placeholder="Roll Number (e.g., 101)">
+        <input type="number" id="add-age" placeholder="Age (e.g., 20)">
+        <input type="number" step="0.01" id="add-grade" placeholder="Grade (e.g., 3.56)">
+        <input type="text" id="add-dept" placeholder="Department (e.g., BSAI)">
+        <button onclick="addStudent()">Add Student to Database</button>
+    </div>
+    <div id="add-output" class="output-console">Output will appear here...</div>
+
+    <!-- SECTION 2: VIEW ALL STUDENTS -->
+    <h2>2. View All Students</h2>
+    <button onclick="viewAllStudents()">Fetch Entire Database</button>
+    <div id="view-output" class="output-console">Output will appear here...</div>
+
+    <!-- SECTION 3: SEARCH STUDENT -->
+    <h2>3. Search Student</h2>
+    <div class="form-group">
+        <input type="text" id="search-name" placeholder="Enter student name...">
+        <button onclick="searchStudent()">Search Database</button>
+    </div>
+    <div id="search-output" class="output-console">Output will appear here...</div>
+</div>
+
+<script>
+    // The base URL of your FastAPI server
+    const BASE_URL = "http://127.0.0.1:8000";
+
+    // --- FUNCTION 1: POST REQUEST (ADD) ---
+    async function addStudent() {
+        const output = document.getElementById('add-output');
+        output.innerText = "Processing transaction...";
+
+        // 1. Grab data and enforce Pydantic types (parseInt for ints, parseFloat for floats)
+        const payload = {
+            name: document.getElementById('add-name').value,
+            roll_no: parseInt(document.getElementById('add-roll').value),
+            age: parseInt(document.getElementById('add-age').value),
+            grade: parseFloat(document.getElementById('add-grade').value),
+            department: document.getElementById('add-dept').value
+        };
+
+        try {
+            // 2. Shoot the POST request over the network
+            const response = await fetch(`${BASE_URL}/add`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            output.innerText = JSON.stringify(data, null, 2); // Display raw JSON on screen
+        } catch (error) {
+            output.innerText = "Error: Is your Uvicorn server running?\n" + error;
+        }
+    }
+
+    // --- FUNCTION 2: GET REQUEST (VIEW ALL) ---
+    async function viewAllStudents() {
+        const output = document.getElementById('view-output');
+        output.innerText = "Querying database...";
+
+        try {
+            // Shoots a GET request to the /student route you wrote
+            const response = await fetch(`${BASE_URL}/student`);
+            const data = await response.json();
+            
+            // Because psycopg2 fetchall() returns a list of tuples, it looks like nested arrays in JSON
+            output.innerText = JSON.stringify(data, null, 2);
+        } catch (error) {
+            output.innerText = "Error: Is your Uvicorn server running?\n" + error;
+        }
+    }
+
+    // --- FUNCTION 3: GET REQUEST (SEARCH) ---
+    async function searchStudent() {
+        const output = document.getElementById('search-output');
+        const searchName = document.getElementById('search-name').value;
+        output.innerText = "Searching database...";
+
+        try {
+            // Shoots a GET request, dynamically putting the name in the URL
+            const response = await fetch(`${BASE_URL}/search/${searchName}`);
+            const data = await response.json();
+            output.innerText = JSON.stringify(data, null, 2);
+        } catch (error) {
+            output.innerText = "Error: Is your Uvicorn server running?\n" + error;
+        }
+    }
+</script>
+
+</body>
+</html>
